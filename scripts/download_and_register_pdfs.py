@@ -107,20 +107,25 @@ def get_configured_session() -> requests.Session:
 def compute_file_sha256_and_verify_pdf(file_path: Path) -> tuple[str, int]:
     hasher = hashlib.sha256()
     total_bytes = 0
-    first_chunk = True
+    header_buf = bytearray()
+    header_checked = False
     with open(file_path, "rb") as f:
         while True:
             chunk = f.read(CHUNK_SIZE)
             if not chunk:
                 break
-            if first_chunk:
-                if not chunk.startswith(b"%PDF-"):
-                    raise ValueError(f"{file_path.name} does not start with %PDF- magic bytes")
-                first_chunk = False
+            if not header_checked:
+                header_buf.extend(chunk)
+                if len(header_buf) >= 5:
+                    if not bytes(header_buf).startswith(b"%PDF-"):
+                        raise ValueError(f"{file_path.name} does not start with %PDF- magic bytes")
+                    header_checked = True
             hasher.update(chunk)
             total_bytes += len(chunk)
     if total_bytes == 0:
         raise ValueError(f"{file_path.name} is empty")
+    if not header_checked:
+        raise ValueError(f"{file_path.name} does not start with %PDF- magic bytes")
     return hasher.hexdigest(), total_bytes
 
 
@@ -142,9 +147,10 @@ def download_pdf(
                     f"[SKIP] [{doc_key}] Valid local PDF exists "
                     f"({round(local_bytes / 1024.0, 2)} KB, SHA: {local_hash[:12]}...)."
                 )
+                clean_entry = {k: v for k, v in existing_entry.items() if k != "last_error"}
                 return {
-                    **existing_entry,
-                    "status": "cached",
+                    **clean_entry,
+                    "status": existing_entry.get("status", "downloaded"),
                 }
             print(
                 f"[SKIP] [{doc_key}] Valid local PDF exists "
@@ -159,7 +165,7 @@ def download_pdf(
                 "file_size_bytes": local_bytes,
                 "file_size_kb": round(local_bytes / 1024.0, 2),
                 "download_timestamp": datetime.now(timezone.utc).isoformat(),
-                "status": "cached",
+                "status": "downloaded",
             }
         except ValueError as err:
             print(f"[WARN] [{doc_key}] Existing file invalid ({err}); re-downloading.")
@@ -167,34 +173,46 @@ def download_pdf(
     print(f"[GET ] [{doc_key}] Downloading from {url}")
     t0 = time.time()
     part_file = target_file.with_suffix(".pdf.part")
+    completed = False
 
-    with session.get(url, stream=True, timeout=(10.0, 30.0)) as resp:
-        resp.raise_for_status()
+    try:
+        with session.get(url, stream=True, timeout=(10.0, 30.0)) as resp:
+            resp.raise_for_status()
 
-        hasher = hashlib.sha256()
-        total_bytes = 0
-        first_chunk = True
+            hasher = hashlib.sha256()
+            total_bytes = 0
+            header_buf = bytearray()
+            header_checked = False
 
-        with open(part_file, "wb") as f:
-            for chunk in resp.iter_content(chunk_size=CHUNK_SIZE):
-                if not chunk:
-                    continue
-                if first_chunk:
-                    if not chunk.startswith(b"%PDF-"):
-                        part_file.unlink(missing_ok=True)
-                        raise ValueError(
-                            f"Invalid PDF header from {url}. First 24 bytes: {chunk[:24]!r}"
-                        )
-                    first_chunk = False
-                f.write(chunk)
-                hasher.update(chunk)
-                total_bytes += len(chunk)
+            with open(part_file, "wb") as f:
+                for chunk in resp.iter_content(chunk_size=CHUNK_SIZE):
+                    if not chunk:
+                        continue
+                    if not header_checked:
+                        header_buf.extend(chunk)
+                        if len(header_buf) >= 5:
+                            if not bytes(header_buf).startswith(b"%PDF-"):
+                                raise ValueError(
+                                    f"Invalid PDF header from {url}. "
+                                    f"First 24 bytes: {bytes(header_buf[:24])!r}"
+                                )
+                            header_checked = True
+                    f.write(chunk)
+                    hasher.update(chunk)
+                    total_bytes += len(chunk)
 
-    if total_bytes == 0:
-        part_file.unlink(missing_ok=True)
-        raise ValueError(f"Downloaded 0 bytes from {url}")
+        if total_bytes == 0:
+            raise ValueError(f"Downloaded 0 bytes from {url}")
+        if not header_checked:
+            raise ValueError(
+                f"Invalid PDF header from {url}. First 24 bytes: {bytes(header_buf[:24])!r}"
+            )
 
-    part_file.replace(target_file)
+        part_file.replace(target_file)
+        completed = True
+    finally:
+        if not completed:
+            part_file.unlink(missing_ok=True)
 
     elapsed = round(time.time() - t0, 2)
     file_size_kb = round(total_bytes / 1024.0, 2)
@@ -233,7 +251,7 @@ def main() -> int:
     REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     registry: dict = {}
-    if REGISTRY_PATH.exists() and not args.force:
+    if REGISTRY_PATH.exists():
         try:
             with open(REGISTRY_PATH, "r", encoding="utf-8") as f:
                 registry = json.load(f)
@@ -249,25 +267,39 @@ def main() -> int:
     for item in PDF_SOURCES:
         doc_key = item["doc_key"]
         target_path = TARGET_DIR / item["filename"]
+        existing_entry = registry.get(doc_key)
         try:
             meta = download_pdf(
                 session=session,
                 item=item,
                 target_file=target_path,
-                existing_entry=registry.get(doc_key),
+                existing_entry=existing_entry,
                 force=args.force,
             )
             registry[doc_key] = meta
         except Exception as exc:
             failures += 1
             print(f"[ERR ] [{doc_key}] Failed: {exc}", file=sys.stderr)
-            registry[doc_key] = {
-                "filename": item["filename"],
-                "insurer_id": item["insurer_id"],
-                "plan_name": item["plan_name"],
-                "url": item["url"],
-                "status": f"failed: {exc}",
-            }
+            preserved = False
+            if target_path.exists() and existing_entry and existing_entry.get("sha256_hash"):
+                try:
+                    local_hash, _ = compute_file_sha256_and_verify_pdf(target_path)
+                    if local_hash == existing_entry.get("sha256_hash"):
+                        registry[doc_key] = {
+                            **existing_entry,
+                            "last_error": str(exc),
+                        }
+                        preserved = True
+                except Exception:
+                    pass
+            if not preserved:
+                registry[doc_key] = {
+                    "filename": item["filename"],
+                    "insurer_id": item["insurer_id"],
+                    "plan_name": item["plan_name"],
+                    "url": item["url"],
+                    "status": f"failed: {exc}",
+                }
 
     temp_registry = REGISTRY_PATH.with_suffix(".json.tmp")
     with open(temp_registry, "w", encoding="utf-8") as f:

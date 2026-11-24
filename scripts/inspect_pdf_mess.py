@@ -26,17 +26,45 @@ TARGET_DIR = PROJECT_ROOT / "data" / "raw_pdfs"
 CIN_PATTERN = re.compile(r"\b([LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6})\b")
 UIN_PATTERN = re.compile(r"\b([A-Z]{3,5}[A-Z]{2}[A-Z]{2}\d{4,6}[vV]\d{4,8})\b")
 CONTEXT_UIN_PATTERN = re.compile(
-    r"(?:UIN|Unique\s+Identification\s+No\.?)[:\s\-#]*([A-Z0-9\/\-]{10,28})",
+    r"(?:UIN|Unique\s+Identification\s+No\.?)[:\s\-#]*((?=[A-Z0-9\/\-]*\d)[A-Z0-9\/\-]{10,28})",
     re.IGNORECASE,
+)
+
+_MONTHS_PATTERN = (
+    r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+    r"Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
 )
 
 
 def normalize_edge_text(text: str) -> str:
-    """Normalize margin text by stripping volatile page numbers, dates, and whitespace."""
-    cleaned = re.sub(r"page\s*\d+(\s*(?:of|/)\s*\d+)?", "", text, flags=re.IGNORECASE)
+    """Normalize margin text by stripping volatile page numbers, dates, and punctuation debris."""
+    cleaned = re.sub(r"\bpage\s*\d+(?:\s*(?:of|/)\s*\d+)?\b", "", text, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\b\d+\s*/\s*\d+\b", "", cleaned)
+    cleaned = re.sub(r"\b\d{4}[/-]\d{1,2}[/-]\d{1,2}\b", "", cleaned)
     cleaned = re.sub(r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b", "", cleaned)
+    cleaned = re.sub(r"\b\d{1,4}\.\d{1,2}\.\d{1,4}\b", "", cleaned)
+    cleaned = re.sub(
+        rf"\b\d{{1,2}}(?:st|nd|rd|th)?[\s,\-]*{_MONTHS_PATTERN}[\s,\-]*\d{{2,4}}\b",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        rf"\b{_MONTHS_PATTERN}[\s,\-]+\d{{1,2}}(?:st|nd|rd|th)?(?:[\s,]+\d{{2,4}})?\b",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        rf"\b{_MONTHS_PATTERN}[\s,]+\d{{4}}\b",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
     cleaned = re.sub(r"\b\d+\b", "", cleaned)
+    cleaned = re.sub(r"\s*\.\s*\.+", ".", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    cleaned = re.sub(r"^[\s|/\-,;:]+|[\s|/\-,]+$", "", cleaned).strip()
     return cleaned
 
 
@@ -64,12 +92,27 @@ def analyze_pdf_document(pdf_path: Path) -> dict:
             raw_footer = page.get_text("text", clip=bottom_clip)
             full_text = page.get_text("text")
 
-            norm_h = normalize_edge_text(raw_header)
-            norm_f = normalize_edge_text(raw_footer)
-            if len(norm_h) > 5:
-                headers_counter[norm_h] += 1
-            if len(norm_f) > 5:
-                footers_counter[norm_f] += 1
+            page_header_lines: set[str] = set()
+            for raw_line in raw_header.splitlines():
+                stripped = raw_line.strip()
+                if not stripped:
+                    continue
+                norm_line = normalize_edge_text(stripped)
+                if len(norm_line) > 5:
+                    page_header_lines.add(norm_line)
+            for line in page_header_lines:
+                headers_counter[line] += 1
+
+            page_footer_lines: set[str] = set()
+            for raw_line in raw_footer.splitlines():
+                stripped = raw_line.strip()
+                if not stripped:
+                    continue
+                norm_line = normalize_edge_text(stripped)
+                if len(norm_line) > 5:
+                    page_footer_lines.add(norm_line)
+            for line in page_footer_lines:
+                footers_counter[line] += 1
 
             for cin in CIN_PATTERN.findall(full_text):
                 found_cins.add(cin)
@@ -222,6 +265,7 @@ def main() -> int:
         return 1
 
     results = []
+    failures: list[tuple[str, str]] = []
     total = len(pdf_files)
     for idx, pdf_path in enumerate(pdf_files, start=1):
         print(f"[{idx}/{total}] Inspecting {pdf_path.name}...", flush=True)
@@ -229,9 +273,22 @@ def main() -> int:
             results.append(analyze_pdf_document(pdf_path))
         except Exception as exc:
             print(f"Error inspecting {pdf_path.name}: {exc}", file=sys.stderr)
-            return 1
+            failures.append((pdf_path.name, str(exc)))
 
-    print_diagnostic_report(results)
+    if results:
+        print_diagnostic_report(results)
+
+    if failures:
+        print("\nOverall Inspection Summary (with failures):", file=sys.stderr)
+        print(
+            f"  Succeeded: {len(results)}/{total} | Failed: {len(failures)}/{total}",
+            file=sys.stderr,
+        )
+        for fname, err in failures:
+            print(f"  - {fname}: {err}", file=sys.stderr)
+        return 1
+
+    print(f"Overall Inspection Summary: {len(results)}/{total} PDFs inspected successfully, 0 failed.")
     return 0
 
 
