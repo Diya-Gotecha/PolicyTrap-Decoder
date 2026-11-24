@@ -1,0 +1,46 @@
+# Virtual Environments
+.venv/
+env/
+venv/
+ENV/
+
+# Python Cache & Bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*$py.class
+*.so
+
+# Environment Variables & Secrets
+.env
+.env.local
+.env.*.local
+
+# Raw Policy PDFs (Downloaded via scripts/download_and_register_pdfs.py, not tracked in git)
+data/raw_pdfs/*.pdf
+!data/raw_pdfs/.gitkeep
+
+# Processed Chunks & Intermediate Caches
+data/processed_chunks/*
+!data/processed_chunks/.gitkeep
+
+# Vector Databases & SQLite Local Stores
+chroma_db/
+*.db
+*.sqlite3
+
+# Operating System Metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Testing & Coverage Artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Distribution & Packaging
+build/
+dist/
+*.egg-info/

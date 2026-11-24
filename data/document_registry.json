@@ -1,0 +1,68 @@
+{
+  "icici_complete_health": {
+    "filename": "icici_complete_health.pdf",
+    "insurer_id": "ICICI_LOMBARD",
+    "plan_name": "ICICI Lombard Complete Health Insurance",
+    "url": "https://www.icicilombard.com/docs/default-source/default-document-library/icihlip23144v072223-icici-lombard-complete-health-insurance.pdf",
+    "sha256_hash": "07ab967d16cf1ad3e8863084d52d43d1b2449b3613ab220f5ea11c66788a18fe",
+    "file_size_bytes": 720447,
+    "file_size_kb": 703.56,
+    "download_timestamp": "2026-11-24T17:45:10.567604+00:00",
+    "status": "downloaded"
+  },
+  "icici_ihealth": {
+    "filename": "icici_ihealth.pdf",
+    "insurer_id": "ICICI_LOMBARD",
+    "plan_name": "Complete Health Insurance (iHealth)",
+    "url": "https://www.icicilombard.com/docs/default-source/policy-wordings-product-brochure/complete-health-insurance-(ihealth)-new.pdf",
+    "sha256_hash": "9d9904c7da454e882bf5f1bd8a6e25efa3019c0b0b219a51b05cc4f5c27f2ee6",
+    "file_size_bytes": 623993,
+    "file_size_kb": 609.37,
+    "download_timestamp": "2026-11-24T17:45:12.266989+00:00",
+    "status": "downloaded"
+  },
+  "hdfc_optima_secure": {
+    "filename": "hdfc_optima_secure.pdf",
+    "insurer_id": "HDFC_ERGO",
+    "plan_name": "HDFC ERGO my:Optima Secure",
+    "url": "https://customer-portal-assets.hdfcergo.com/documents/PolicyWordings_myOptimaSecure-76673175551.pdf",
+    "sha256_hash": "195eb0499db969c6789472e7f87ef1c72da110e2a8c7761ecb5add378fe964c1",
+    "file_size_bytes": 925936,
+    "file_size_kb": 904.23,
+    "download_timestamp": "2026-11-24T17:45:19.561532+00:00",
+    "status": "downloaded"
+  },
+  "hdfc_group_health": {
+    "filename": "hdfc_group_health.pdf",
+    "insurer_id": "HDFC_ERGO",
+    "plan_name": "HDFC ERGO Group Health Insurance",
+    "url": "https://www.hdfcergo.com/documents/downloads/HEHI/HDFC-Group-Health-Insurance/HDFC-Group-Health-Insurance_Policy%20Wording.pdf",
+    "sha256_hash": "43133052c6ea73510a3514b512695dbd3c023a61f14f5b7bcc247e3aabd40769",
+    "file_size_bytes": 374383,
+    "file_size_kb": 365.61,
+    "download_timestamp": "2026-11-24T17:45:24.867638+00:00",
+    "status": "downloaded"
+  },
+  "niva_bupa_senior_first": {
+    "filename": "niva_bupa_senior_first.pdf",
+    "insurer_id": "NIVA_BUPA",
+    "plan_name": "Niva Bupa Senior First",
+    "url": "https://transactions.nivabupa.com/pages/doc/policy_wording/Senior-First-Policy-Wording.pdf?v=1.1",
+    "sha256_hash": "cb42f5537482f39d60b2e6ac0c25f1fed106f569ea01b2e5446c62989730669b",
+    "file_size_bytes": 289040,
+    "file_size_kb": 282.27,
+    "download_timestamp": "2026-11-24T17:45:33.886767+00:00",
+    "status": "downloaded"
+  },
+  "bajaj_health_care_plan1": {
+    "filename": "bajaj_health_care_plan1.pdf",
+    "insurer_id": "BAJAJ_ALLIANZ",
+    "plan_name": "Bajaj Allianz My Health Care Plan 1",
+    "url": "https://www.bajajgeneralinsurance.com/download-documents/health-insurance/Health-PW/My-Health-Care-Plan1-PW.pdf",
+    "sha256_hash": "05dc291324340d5293f9f5f430f44b14e3da34052d6357455714af2dfa499158",
+    "file_size_bytes": 1197713,
+    "file_size_kb": 1169.64,
+    "download_timestamp": "2026-11-24T17:45:44.092871+00:00",
+    "status": "downloaded"
+  }
+}
