@@ -1,6 +1,6 @@
 # PolicyTrap Decoder & Autonomous Claims Triage Engine
 
-> **Zero-cost (₹0/month) Forward Deployed AI system** that transforms 40–70 page Indian health insurance policy wordings into deterministic rupee payout audits with mandatory page-level citations in under 20 seconds.
+> **Current milestone** · A tested local ICICI inpatient room-rent prototype with deterministic rupee calculations and exact PDF-page citations. See the [project handoff and roadmap](HANDOFF.md).
 
 [![Cost: ₹0/month](https://img.shields.io/badge/Cost-₹0%2Fmonth-brightgreen.svg)](#5-₹0month-constraint--engineering-trade-offs)
 [![Python: 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)]()
@@ -20,14 +20,14 @@ Hospitalized policyholders and Third-Party Administrator (TPA) desks routinely s
 - **200+ Non-Payable Consumables (IRDAI List I)**: Hospital miscellaneous charges (gloves, PPE, admission kits, syringes) disallowed unless a consumables rider is present.
 - **Co-Pay & Aggregate Deductible Ordering**: Senior citizen co-pays and annual deductibles must execute in exact contractual order.
 
-### The Business Outcome
-- **Triage Latency**: Compresses manual claim and policy lookup from **20 minutes to <20 seconds**.
+### Target outcomes
+- **Triage latency target**: Bring manual claim and policy lookup from roughly 20 minutes to under 20 seconds. End-to-end benchmarks are pending.
 - **Deterministic Rupee Precision**: Zero LLM-hallucinated math — all proportionate cuts, deductibles, and co-pays run through verified Python calculators.
 - **Audit-Ready Grounding**: Every coverage decision and deduction cites the exact **PDF filename, IRDAI UIN, and page number**.
 
 ---
 
-## 2. System Architecture (Stages 1–4 + Zero-Downtime PDF Auto-Updater)
+## 2. Planned System Architecture (Stages 1–4 + PDF Auto-Updater)
 
 ```mermaid
 flowchart TD
@@ -162,9 +162,10 @@ Every vector record stores explicit temporal and regulatory provenance:
   - ⬜ Markdown table grid converter (`src/ingestion/`)
   - ⬜ Local `BAAI/bge-small-en-v1.5` embedder & Supabase/Chroma indexer (`src/retrieval/`)
   - ⬜ FastAPI policy lookup endpoint with mandatory page citations (`src/api/`)
-- **Stage 2: Multi-Step Claims Triage Agent** — ⬜ **Pending**
+- **Stage 2: Multi-Step Claims Triage Agent** — **Room-rent prototype complete. Full workflow pending.**
   - ⬜ LangGraph workflow with Groq → Gemini 429 fallback (`src/agent/`)
-  - ⬜ Deterministic Python proportionate deduction & co-pay math tool
+  - ✅ Deterministic ICICI inpatient room-rent demo with a synthetic bill and 12 tests.
+  - ⬜ Co-pays, deductibles, and additional claim rules.
   - ⬜ IRDAI List I consumables annexure checker
 - **Stage 3: Automated Eval Harness** — ⬜ **Pending**
   - ⬜ 40-case golden JSON dataset (`evals/`)
@@ -188,3 +189,7 @@ python scripts/download_and_register_pdfs.py
 # 3. Run PyMuPDF + pdfplumber diagnostic inspection across all downloaded PDFs
 python scripts/inspect_pdf_mess.py
 ```
+
+## Local ICICI room-rent demo
+
+Run an example inpatient bill against the registered ICICI policy wording. See the [demo guide](docs/icici-room-rent-demo.md) for commands, page citations, and instructions for another bill.

@@ -1,0 +1,49 @@
+{
+  "policy_schedule": {
+    "uin": "ICIHLIP23144V072223",
+    "reference": "Synthetic policy schedule, inpatient room entitlement",
+    "eligible_room_rate_inr": "5000.00",
+    "available_inpatient_cover_inr": "200000.00"
+  },
+  "hospital_bill": {
+    "reference": "Synthetic itemized bill and hospital room tariff schedule",
+    "actual_room_rate_inr": "10000.00",
+    "room_days": 2,
+    "items": [
+      {
+        "description": "Surgeon fee",
+        "category": "practitioner",
+        "billed_inr": "40000.00",
+        "eligible_before_room_rent_inr": "40000.00",
+        "varies_by_room_category": true
+      },
+      {
+        "description": "Operating theatre",
+        "category": "operation_theatre",
+        "billed_inr": "20000.00",
+        "eligible_before_room_rent_inr": "20000.00",
+        "varies_by_room_category": true
+      },
+      {
+        "description": "Nursing",
+        "category": "nursing",
+        "billed_inr": "6000.00",
+        "eligible_before_room_rent_inr": "6000.00",
+        "varies_by_room_category": false
+      },
+      {
+        "description": "Pharmacy",
+        "category": "pharmacy",
+        "billed_inr": "8000.00",
+        "eligible_before_room_rent_inr": "8000.00"
+      },
+      {
+        "description": "Diagnostic tests",
+        "category": "diagnostics",
+        "billed_inr": "6000.00",
+        "eligible_before_room_rent_inr": "6000.00",
+        "varies_by_room_category": false
+      }
+    ]
+  }
+}
