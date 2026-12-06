@@ -29,75 +29,104 @@ function terms(text) {
   const extra = (rest.match(/[a-z0-9]+/g) || []).filter(word=>!ordinary.has(word));
   return {found, extra:[...new Set(extra)]};
 }
-const policyLanguage = /\b(?:cover(?:ed|s|age)?|payable|reimburs\w*|limit\w*|eligible|entitled|excluded|exclusion|shall|applies|applicable|subject|required|must|deduct\w*|means|up to|upto|schedule|months?|years?|days?)\b/i;
-const monetary = /(?:₹|rs\.?|inr)\s*[\d,]+|\d+(?:\.\d+)?\s*%/i;
-function passages(text) {
-  // Keep punctuation and adjoining qualifications in the evidence displayed.
-  const result=[];
-  for(let start=0;start<text.length;){
-    let end=Math.min(start+520,text.length);
-    if(end<text.length){
-      const part=text.slice(start,end);
-      const last=Math.max(part.lastIndexOf(". "),part.lastIndexOf("; "));
-      const space=part.lastIndexOf(" ");
-      if(last>200) end=start+last+1;
-      else if(space>200)end=start+space;
-    }
-    result.push({start,end,text:text.slice(start,end)});
-    if(end===text.length)break;
-    const overlapping=text.indexOf(" ",end-115);
-    start=overlapping>=0 && overlapping<end ? overlapping+1 : end;
+const policyLanguage = /\b(?:cover(?:ed|s|age)?|payable|reimburs\w*|limit\w*|cap(?:ped)?|eligible|entitled|excluded|exclusion|shall|applies|applicable|subject|required|must|deduct\w*|means|up\s?to|schedule|months?|years?|days?)\b/i;
+const amountEvidence = /(?:₹|rs\.?|inr|rupees?)\s*[\d,]+|\b[\d,.]+\s*(?:%|percent\b|per cent\b|rupees?\b|lakhs?\b|crores?\b)|\b(?:no|without (?:a |any )?)\s*(?:limit|cap|co-?payment|deductible)\b|\b(?:at actuals|actual expenses|unlimited|schedule of benefits|policy schedule)\b/i;
+const waitingEvidence = /\b\d+\s*(?:consecutive\s+)?(?:days?|months?|years?)\b|\b(?:no|without|waived?)\s+(?:a\s+)?waiting|\bwaiting period\s+(?:is\s+)?(?:waived|does not apply)/i;
+const qualification = /^(?:however|but|except|unless|provided|subject to|only if|this (?:does not|excludes|applies only)|excluding|nevertheless)\b/i;
+const roomSchedule = /\broom rent charges up to the limits as mentioned in the policy schedule\b/i;
+
+function clauses(text) {
+  // A PDF often flattens table rows and headings. Keep long unpunctuated material
+  // as supporting evidence, and never turn a clipped fragment into a short answer.
+  const units = [];
+  let start = 0;
+  for (const boundary of text.matchAll(/[.!?]\s+/g)) {
+    const end = boundary.index + 1;
+    if (/(?:\b(?:rs|mr|mrs|dr|no|sec|cl)|\b[a-z]|\b[ivx]{1,5})\.$/i.test(text.slice(Math.max(start,end-8),end))) continue;
+    units.push({start, end});
+    start = boundary.index + boundary[0].length;
   }
-  return result;
+  if (start < text.length) units.push({start, end:text.length});
+  return units;
 }
-// Only simplify tightly scoped statements. Keep exceptions and ambiguous tables in the quotation.
-function conciseAnswer(query, text, isStart, isEnd) {
-  if (query.found.size === 1 && query.found.has("room") && !query.extra.length &&
-      /room rent charges up to the limits as mentioned in the policy schedule/i.test(text)) {
-    return "The room-rent clause points to your policy schedule for the limit. Check that schedule for your personal allowance.";
-  }
-  const clauses=text.split(/(?<=[.!?;])\s+/);
-  if(!isStart)clauses.shift();
-  if(!isEnd && clauses.length && !/[.!?;]$/.test(clauses.at(-1)))clauses.pop();
-  for(const clause of clauses){
-    const clean=clause.trim();
-    if(clean.length<22 || clean.length>270 || !policyLanguage.test(clean))continue;
-    const keys=terms(clean).found;
-    if([...query.found].some(key=>!keys.has(key)))continue;
-    const words=new Set(normalize(clean).match(/[a-z0-9]+/g)||[]);
-    if(query.extra.some(word=>!words.has(word)))continue;
-    if(query.found.has("wait") && !/\b(?:\d+\s*(?:days?|months?|years?)|no waiting period)\b/i.test(clean))continue;
-    return "The closest wording in your policy is “"+clean+"”";
-  }
-  return "";
+
+function evaluate(text, query, needsAmount) {
+  const normalized = normalize(text);
+  const found = terms(normalized).found;
+  if (!policyLanguage.test(normalized) || [...query.found].some(key => !found.has(key))) return 0;
+  const words = new Set(normalized.match(/[a-z0-9]+/g) || []);
+  if (query.extra.some(word => !words.has(word))) return 0;
+  if (query.found.has("wait") && !waitingEvidence.test(normalized)) return 0;
+  if (needsAmount && !amountEvidence.test(normalized)) return 0;
+  let score = 1;
+  if (query.found.has("room") && roomSchedule.test(normalized)) score += 8;
+  if (query.found.has("wait") && waitingEvidence.test(normalized)) score += 3;
+  if (/\b(?:shall|must|not covered|payable|is capped|required)\b/i.test(normalized)) score++;
+  return score;
 }
-export function answerQuestion(question,pages){
-  const query=terms(question);
-  if(!query.found.size && !query.extra.length)return [];
-  const best=[];
-  for(const page of pages){
-    let winner=null;
-    for(const part of passages(page.text)){
-      if(!policyLanguage.test(part.text))continue;
-      const words=terms(part.text);
-      if([...query.found].some(t=>!words.found.has(t)))continue;
-      const normalized=normalize(part.text);
-      // Preserve specifics (e.g. diabetes or dental implants); a broad topic alone is insufficient.
-      const tokens=new Set(normalized.match(/[a-z0-9]+/g)||[]);
-      if(query.extra.some(w=>!tokens.has(w)))continue;
-      if(!query.found.size && query.extra.length<2)continue;
-      if(query.found.has("wait") && !/\b\d+\s*(?:consecutive\s+)?(?:days?|months?|years?)\b|\b(?:no|without|waiv\w*)\s+(?:a\s+)?waiting/i.test(part.text))continue;
-      const roomLimit=/room rent(?:al)? (?:charges )?(?:up\s?to|limit|shall|is capped)|room (?:rate|rent) (?:is |of )?(?:₹|rs\.?|inr)/i.test(normalized);
-      let score=query.found.size*3+query.extra.length;
-      if(query.found.has("room") && roomLimit)score+=12;
-      if(query.found.has("room") && /\bpolicy schedule\b/i.test(normalized))score+=2;
-      if(monetary.test(part.text))score+=1;
-      if(/\b(?:shall|subject to|will cover|not covered|required)\b/i.test(part.text))score+=1;
-      const item={page:page.number, text:(part.start?"…":"")+part.text+(part.end<page.text.length?"…":""),score,
-        answer:conciseAnswer(query,part.text,part.start===0,part.end===page.text.length)};
-      if(!winner || score>winner.score)winner=item;
+
+function* evidenceWindows(clause) {
+  for (const match of clause.matchAll(/[^;]+/g)) {
+    const segment = match[0];
+    for (let offset = 0; offset < segment.length; offset += 420) {
+      yield {text: segment.slice(offset, offset + 520), start: match.index + offset};
+      if (offset + 520 >= segment.length) break;
     }
-    if(winner)best.push(winner);
   }
-  return best.sort((a,b)=>b.score-a.score || a.page-b.page).slice(0,3);
+}
+
+function qualifiesPrevious(sentence, query) {
+  if (qualification.test(sentence)) return true;
+  if (!/\b(?:except|excluded|not covered|only|unless)\b/i.test(sentence)) return false;
+  const mentioned = terms(sentence).found;
+  return [...query.found].some(key => mentioned.has(key));
+}
+
+function makeResult(page, units, index, window, query, score) {
+  const unit = units[index];
+  let end = unit.end;
+  for (let next = index + 1; next < units.length; next++) {
+    const candidate = units[next];
+    if (!qualifiesPrevious(page.text.slice(candidate.start, candidate.end), query)) break;
+    end = candidate.end;
+    // Never turn a truncated chain of qualifying clauses into a short answer.
+    if (end - unit.start > 650) break;
+  }
+
+  const full = page.text.slice(unit.start, end);
+  const start = full.length <= 650 ? 0 : Math.max(0, window.start - 30);
+  const excerpt = full.slice(start, start + 650);
+  const text = (start ? "…" : "") + excerpt + (start + excerpt.length < full.length ? "…" : "");
+  let answer = "";
+  const plainRoomQuestion = query.found.size === 1 && query.found.has("room") && !query.extra.length;
+  if (plainRoomQuestion && roomSchedule.test(window.text) && end === unit.end &&
+      !/\b(?:except|unless|however|not applicable)\b/i.test(window.text)) {
+    answer = "The room-rent clause points to your policy schedule for the limit. Check that schedule for your personal allowance.";
+  } else if (full.length <= 360) {
+    answer = "The closest wording in your policy is “" + full + "”";
+  }
+  return {page: page.number, text, score: score + (answer ? 2 : 0), answer};
+}
+
+export function answerQuestion(question, pages) {
+  const query = terms(question);
+  if (!query.found.size && query.extra.length < 2) return [];
+  const asksAmount = /\b(?:how much|limit|cap|allowance|what (?:amount|percentage))\b/i.test(question);
+  const needsAmount = asksAmount && !query.found.has("wait");
+  const results = [];
+  for (const page of pages) {
+    const units = clauses(page.text);
+    let winner;
+    for (const [index, unit] of units.entries()) {
+      const clause = page.text.slice(unit.start, unit.end);
+      for (const window of evidenceWindows(clause)) {
+        const score = evaluate(window.text, query, needsAmount);
+        if (!score || (winner && score + 2 <= winner.score)) continue;
+        const hit = makeResult(page, units, index, window, query, score);
+        if (!winner || hit.score > winner.score) winner = hit;
+      }
+    }
+    if (winner) results.push(winner);
+  }
+  return results.sort((a, b) => b.score - a.score || a.page - b.page).slice(0, 3);
 }

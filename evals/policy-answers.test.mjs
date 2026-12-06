@@ -24,3 +24,40 @@ test("a reference to the policy schedule does not invent a room allowance", () =
   assert.match(hit.answer, /policy schedule/);
   assert.doesNotMatch(hit.answer, /[0-9]/);
 });
+
+
+test("maternity and a dental waiting period in neighbouring clauses do not combine", () => {
+  const matches = answerQuestion("How long is the waiting period for maternity?", [
+    {number:1,text:"Maternity benefits are payable. Dental costs have a waiting period of 36 months."},
+    {number:8,text:"Maternity expenses have a waiting period of 12 months."},
+  ]);
+  assert.deepEqual(matches.map(hit=>hit.page), [8]);
+  assert.match(matches[0].answer, /12 months/);
+});
+
+test("an amount for another service cannot answer a room-rent limit", () => {
+  assert.deepEqual(answerQuestion("How much is my room limit?", [{number:1,
+    text:"Room rent is covered under this policy; dental care is capped at INR 5000."}]), []);
+});
+
+test("preserves currency abbreviations and the full per-day condition", () => {
+  const [match]=answerQuestion("What is my room limit?", [{number:2,
+    text:"Room rent is capped at Rs. 5000 per day."}]);
+  assert.match(match.answer, /Rs\. 5000 per day/);
+});
+
+test("includes a semicolon exception and a following qualifying sentence", () => {
+  for (const text of [
+    "Dental treatment is covered; except for elective procedures.",
+    "Dental treatment is covered. However, elective procedures are excluded.",
+  ]) {
+    const [match]=answerQuestion("Is dental treatment covered?", [{number:2,text}]);
+    assert.ok(match.answer.includes(text));
+  }
+});
+
+test("unfocused questions abstain and unrelated amounts cannot outrank evidence", () => {
+  const pages=[{number:3,text:"The hospital is covered. Dental care is capped at INR 7000."}];
+  assert.deepEqual(answerQuestion("How much can I get?",pages),[]);
+  assert.deepEqual(answerQuestion("What is my ambulance allowance?",pages),[]);
+});
