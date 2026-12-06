@@ -1,0 +1,101 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PolicyTrap Decoder · Room rent guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#192f2b;font:16px/1.55 system-ui,sans-serif}main,header div{max-width:850px;margin:auto;padding:0 20px}header{background:#173c34;color:white;padding:14px 0}header div{font-weight:700}main{padding-bottom:42px}h1,h2{font-family:Georgia,serif;line-height:1.13}h1{font-size:clamp(2.2rem,6vw,3.4rem);margin:36px 0 8px}h2{font-size:1.6rem;margin:0 0 10px}p{margin:8px 0 14px}section{background:#fffefa;border:1px solid #cbd6c9;border-radius:14px;padding:clamp(16px,3vw,26px);margin:20px 0}label{display:block;font-weight:600;margin-bottom:6px}form div,.chips,.metrics{display:flex;gap:8px;flex-wrap:wrap}input,select,button{font:inherit;border:1px solid #698678;border-radius:7px;padding:9px 12px;background:white;color:inherit}input{flex:1;min-width:12ch}button{cursor:pointer}form button{background:#175540;color:white}.chips{margin-top:12px}.chips button{font-size:.91rem}.answer{margin-top:16px;border-left:3px solid #51836b;padding-left:14px}.answer:empty{display:none}a{color:#075b46}button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #be690d;outline-offset:2px}.metrics{margin:16px 0}.metrics div{flex:1;min-width:110px;background:#edf3eb;padding:10px;border-radius:6px}.metrics strong{display:block;font-size:1.25rem}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:.94rem}th,td{text-align:right;padding:9px 4px;border-bottom:1px solid #d7ddd5}th:first-child,td:first-child{text-align:left}small{display:block;margin-top:12px;color:#455b52}
+details{margin:14px 0}summary{cursor:pointer;color:#075b46} [hidden]{display:none!important}</style></head><body><header><div>PolicyTrap Decoder</div></header><main><h1>Understand a room-rent deduction</h1><p>Explore one inpatient rule from ICICI Lombard Complete Health Insurance. Your questions stay on this device.</p>
+<section><h2>Ask about a bill line</h2><form id="ask"><label for="question">Your question in English</label><div><input id="question" type="text" maxlength="300" required placeholder="Why was the surgeon’s fee reduced?"><button>Find explanation</button></div></form><details id="model-panel" hidden><summary>Optional AI topic finder</summary>
+<p>Try a different wording with FLAN-T5 Small. The first use downloads model files to this device (about 100 MB plus the runtime). Your browser processes the question locally.</p>
+<button id="model-run" type="button">Find a topic with AI</button> <button id="model-stop" type="button" hidden>Cancel</button>
+<p id="model-status" role="status"></p></details>
+<div class="chips" aria-label="Example questions"><button>Why did my doctor fee drop?</button><button>What about blood tests?</button><button>Does ICU count?</button></div><div class="answer" id="answer" role="status" aria-live="polite"></div></section>
+<section><h2>Try the example bill</h2><p>This fictional two-day stay has a room allowance of ₹5,000 per day. Change the hospital’s daily room price to see which charges change.</p><label for="rate">Room price per day</label><select id="rate"></select><div id="totals" class="metrics" aria-live="polite"></div><div class="scroll"><table><thead><tr><th>Bill line</th><th>Billed</th><th>Deducted</th><th>Remaining</th></tr></thead><tbody id="lines"></tbody></table></div>
+<small>Sample estimate using pre-reviewed eligible charges and sufficient available cover. Other claim terms, including co-pays and exclusions, need separate review.</small></section>
+<p id="sources">Policy wording · ICIHLIP23144V072223 · </p></main><script>
+"use strict";
+const data=__GUIDE_DATA__;
+const topics=[
+ {title:"Surgeon and theatre fees",terms:"surgeon surgeon doctor physician specialist anaesthetist anesthetist operation operating theatre surgery fee charges reduced deduction discount",answer:"An above-limit room can reduce eligible fees charged by the admitting hospital when its tariff changes with room category. Check the hospital’s tariff for that service. In the sample, the surgeon and theatre fees both vary.",pages:[5,32]},
+ {title:"Nursing charges",terms:"nurse nursing nurses attendant flat fixed same tariff unchanged price",answer:"Check whether the hospital charges the same nursing fee for every room category. The sample hospital does, so the room upgrade causes no nursing deduction.",pages:[5]},
+ {title:"Diagnostic tests need a tariff check",terms:"diagnostic diagnostics lab laboratory blood tests scans investigations xray mri imaging",answer:"Page 5 excludes diagnostics from room-related proration. Page 32 also lists investigation expenses that vary by room. The sample uses a flat diagnostic tariff. If a test costs more in a higher room category, the demo sends it for human review.",pages:[5,32]},
+ {title:"Intensive care",terms:"icu intensive critical care unit charges",answer:"The inpatient clause exempts ICU charges from the proportionate room-rent deduction. Separate coverage limits can still affect a real claim.",pages:[5]},
+ {title:"Medicines and supplies",terms:"medicine medicines pharmacy drugs tablets implants devices consumables supplies",answer:"The room-rent rule excludes pharmacy, consumables, implants and medical devices from its proportional reduction. Each item still needs its own eligibility check.",pages:[5]},
+ {title:"Daily room allowance",terms:"room room rent rental allowance entitlement boarding upgrade limit cap schedule daily bedroom",answer:"Find the eligible room rate in your applicable policy schedule or benefit table. In this example it is ₹5,000 per day. A room costing ₹10,000 uses half the actual rate as the eligible share for charges subject to proration.",pages:[5,32]}
+];
+const stop=new Set("a an the my our me i why how what was is it did do does are to of in for can about and will had be bill cost room fee charges reduced deduction".split(" "));
+function tokens(s){return (s.toLowerCase().match(/[a-z]+/g)||[]).filter(t=>!stop.has(t))}
+const vectors=topics.map(t=>new Set(tokens(t.terms)));
+const vocab=new Set(vectors.flatMap(v=>[...v]));
+const idf=new Map([...vocab].map(t=>[t,1+Math.log((1+topics.length)/(1+vectors.filter(v=>v.has(t)).length))]));
+function matchQuestion(input){
+ const query=new Set(tokens(input));
+ // Treat "room" as informative only alongside rent language or as the sole topic.
+ if(!query.size && /\broom\b/i.test(input))return [topics[5]];
+ const scored=vectors.map((v,i)=>{
+   const hits=[...query].filter(t=>v.has(t));
+   const weight=hits.reduce((s,t)=>s+idf.get(t)**2,0);
+   const norm=[...v].reduce((s,t)=>s+idf.get(t)**2,0);
+   return {topic:topics[i],score:weight/Math.sqrt(norm)};
+ }).filter(r=>r.score>0).sort((a,b)=>b.score-a.score);
+ return scored.filter(r=>r.score>=scored[0].score*.8).slice(0,2).map(r=>r.topic);
+}
+function el(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
+function pageLink(p){const a=el("a","PDF page "+p);a.href=data.pdf+"#page="+p;a.target="_blank";a.rel="noopener";return a}
+function links(box,pages){pages.forEach((p,i)=>{if(i)box.append(" · ");box.append(pageLink(p))})}
+function showAnswer(){
+ const box=document.querySelector("#answer"), q=document.querySelector("#question").value.trim();
+ box.replaceChildren();const results=matchQuestion(q);
+ if(!results.length){box.append(el("p","I couldn’t match this question to a reviewed room-rent topic. Try surgeon fees, nursing, tests, ICU, medicines or the room allowance."));return}
+ box.append(el("small","Related guidance from the reviewed inpatient rule"));
+ for(const topic of results){box.append(el("strong",topic.title),el("p",topic.answer));const p=el("p","Source · ");links(p,topic.pages);box.append(p)}
+}
+document.querySelector("#ask").addEventListener("submit",e=>{e.preventDefault();showAnswer()});
+document.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{document.querySelector("#question").value=b.textContent;showAnswer()});
+const panel = document.querySelector("#model-panel");
+panel.hidden = !data.modelWorker;
+let worker = null;
+let modelTimeout;
+const runModel = document.querySelector("#model-run");
+const stopModel = document.querySelector("#model-stop");
+const modelStatus = document.querySelector("#model-status");
+function finishModel(message, terminate) {
+ clearTimeout(modelTimeout);
+ if (terminate && worker) { worker.terminate(); worker = null; }
+ runModel.disabled = false;
+ stopModel.hidden = true;
+ modelStatus.textContent = message;
+}
+stopModel.onclick = () => finishModel("Cancelled. Standard search is available.", true);
+runModel.onclick = () => {
+ const input = document.querySelector("#question");
+ const question = input.value.trim();
+ if (!question) { modelStatus.textContent = "Enter a question first."; input.focus(); return; }
+ runModel.disabled = true; stopModel.hidden = false;
+ modelStatus.textContent = "Starting local AI…";
+ const failed = () => finishModel("The model could not run on this device. Use Find explanation above.", true);
+ try {
+  if (!worker) worker = new Worker(data.modelWorker, {type:"module"});
+  worker.onerror = failed;
+  worker.onmessage = ({data: event}) => {
+   if (event.type === "status") { modelStatus.textContent = event.text; return; }
+   if (event.type !== "result") { failed(); return; }
+   if (input.value.trim() !== question) { finishModel("Question changed. Try the new question.", false); return; }
+   const topic = topics[event.index];
+   if (!topic) { finishModel("No clear topic found. Try a sample question.", false); return; }
+   finishModel("Suggested topic for “" + question + "”", false);
+   modelStatus.append(document.createElement("br"), el("strong",topic.title),el("p",topic.answer));
+   links(modelStatus,topic.pages);
+  };
+  modelTimeout = setTimeout(failed, 300000);
+  worker.postMessage({question});
+ } catch { failed(); }
+};
+const money=new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2,minimumFractionDigits:0});
+const rate=document.querySelector("#rate");
+for(const s of data.scenarios){rate.add(new Option(money.format(s.rate),s.rate))}
+function update(){const s=data.scenarios.find(s=>s.rate===Number(rate.value));
+ const metrics=document.querySelector("#totals");metrics.replaceChildren();
+ for(const [label,paise] of [["Bill total",s.billed],["Room-linked deductions",s.deductions],["Estimated payout",s.payout]]){const d=el("div",label);d.append(el("strong",money.format(paise/100)));metrics.append(d)}
+ const body=document.querySelector("#lines");body.replaceChildren();
+ for(const [label,...amounts] of s.lines){const row=el("tr","");row.append(el("td",label));for(const a of amounts)row.append(el("td",money.format(a/100)));body.append(row)}
+}
+rate.value="10000";rate.onchange=update;update();links(document.querySelector("#sources"),[5,32]);
+</script></body></html>

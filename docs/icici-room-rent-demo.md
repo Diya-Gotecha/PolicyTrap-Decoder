@@ -34,3 +34,9 @@ python scripts/icici_room_rent_demo.py "C:\path\to\claim.json"
 Page 5 of the PDF covers the inpatient room-rent cap, proportionate reduction, and exceptions. Page 32 covers claims administration and lists other adjustments. The demo caps the room line at the supplied entitlement, prorates covered room-dependent lines by eligible daily rate divided by actual daily rate, and caps the resulting subtotal at the supplied available inpatient cover. The report links to both pages of the actual local PDF. Each prorated line rounds half up to the nearest paise.
 
 The estimate assumes the ordinary room charge is otherwise eligible and relies on pre-reviewed charge eligibility and cover. Coverage exclusions, co-pays, deductibles, procedure sub-limits, multiple room rates, and insurer adjudication require separate review. The demo accepts structured JSON. Transcribe inputs from supporting documents locally and keep real bills and schedules outside Git.
+
+## Open the browser guide
+
+Open **Policy guide.html** in the project folder. The English guide matches a question to reviewed explanations using inverse document frequency weights across six topics. Click a source to open the verified local policy PDF. The room price selector explores four fictional bills computed by the existing Python calculator. Questions and scenarios stay in the browser. The wording and schedule apply only to the reviewed ICICI inpatient example.
+
+To rebuild the guide after restoring the policy PDF, install pypdf and run `python scripts/build_policy_guide.py` from the project folder. Building checks the policy fingerprint and cited clauses. Keep the PDF at its registered relative path for offline citations.
