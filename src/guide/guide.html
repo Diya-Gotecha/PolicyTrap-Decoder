@@ -78,7 +78,9 @@ runModel.onclick = () => {
    if (event.type === "status") { modelStatus.textContent = event.text; return; }
    if (event.type !== "result") { failed(); return; }
    if (input.value.trim() !== question) { finishModel("Question changed. Try the new question.", false); return; }
-   const topic = topics[event.index];
+   // A specific term in the question takes precedence over an ambiguous model label.
+   const direct = matchQuestion(question);
+   const topic = direct.length === 1 ? direct[0] : topics[event.index];
    if (!topic) { finishModel("No clear topic found. Try a sample question.", false); return; }
    finishModel("Suggested topic for “" + question + "”", false);
    modelStatus.append(document.createElement("br"), el("strong",topic.title),el("p",topic.answer));

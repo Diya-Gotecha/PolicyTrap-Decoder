@@ -1,5 +1,8 @@
 # PolicyTrap Decoder & Autonomous Claims Triage Engine
 
+[Open the free PolicyTrap guide](https://diya-gotecha.github.io/PolicyTrap-Decoder/). Explore a synthetic hospital bill or ask about six reviewed ICICI room-rent topics. Optional topic matching uses FLAN-T5 Small on your device.
+
+
 > **Current milestone** · A tested local ICICI inpatient room-rent prototype with deterministic rupee calculations and exact PDF-page citations. See the [project handoff and roadmap](HANDOFF.md).
 
 [![Cost: ₹0/month](https://img.shields.io/badge/Cost-₹0%2Fmonth-brightgreen.svg)](#5-₹0month-constraint--engineering-trade-offs)
