@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare health policies · PolicyTrap Decoder</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#192f2b;font:16px/1.55 system-ui,sans-serif}header{background:#173c34;color:white}header div,main{max-width:940px;margin:auto;padding:14px 20px}header div{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}header a{color:white}a{color:#075b46}main{padding-bottom:48px}h1,h2,h3{font-family:Georgia,serif;line-height:1.15}h1{font-size:clamp(2.15rem,6vw,3.5rem);margin:24px 0 12px}h2{font-size:1.6rem}h3{margin:0;font-size:1.35rem}form,article{background:#fffefa;border:1px solid #cbd6c9;border-radius:12px;padding:18px}form{margin:22px 0}.inputs,.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px}.inputs label{font-weight:650}select,input,button{font:inherit;border:1px solid #698678;padding:10px;border-radius:6px}select,input{width:100%;margin-top:5px;background:white}button{cursor:pointer;background:#175540;color:white;margin-top:16px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #b76100;outline-offset:2px}article p{margin:.6em 0}article ul{padding-left:19px}.status{font-weight:700;color:#195640}.miss .status{color:#754b25}small{display:block;color:#43564c}#summary{scroll-margin-top:12px}footer{margin-top:18px}
+</style></head><body><header><div><b>PolicyTrap Decoder</b><a href="./index.html#sample-bill">Explore the sample bill</a></div></header>
+<main><h1>Compare health policies</h1><p>Shortlist Indian health plans for one adult using published entry ages, base coverage amounts and standard room categories. This comparison covers three variants from two insurers.</p>
+<form id="compare"><div class="inputs">
+<label for="age">Age at last birthday<input id="age" type="number" min="18" step="1" required inputmode="numeric" placeholder="e.g. 65"></label>
+<label for="cover">Desired base cover<select id="cover"><option value="5">₹5 lakh</option><option value="7.5">₹7.5 lakh</option><option value="10" selected>₹10 lakh</option><option value="15">₹15 lakh</option><option value="20">₹20 lakh</option><option value="25">₹25 lakh</option></select></label>
+<label for="room">Room preference<select id="room"><option value="any">Either room category</option><option value="private">Single private room</option></select></label></div>
+<button>Compare plans</button><small>Your selections stay in this browser. The comparison uses standard benefits before optional changes.</small></form>
+<h2 id="summary" aria-live="polite">Your shortlist</h2><p id="explain">Enter your age and preferences to see the comparison.</p><div id="results" class="cards"></div>
+<footer><h2>Before choosing a policy</h2><p>Ask each shortlisted insurer for a written quote at the same cover amount. Check your preferred hospital’s cashless network status, waiting periods, co-pay, deductibles and room entitlement on that quote. These can change which option suits you. The insurer confirms acceptance and final terms.</p></footer></main>
+<script>
+"use strict";
+const hdfc="https://customer-portal-assets.hdfcergo.com/documents/Prospectus_myOptimaSecure-81493430264.pdf";
+const niva="https://transaction.nivabupa.com/pages/doc/prospectus/Senior-First-Prospectus.pdf?v=1.2";
+const benefits="https://transactions.nivabupa.com/pages/doc/brochure/SENIOR_FIRST_0_Co_Payment_Br.pdf?v=1.1";
+const senior={min:61,max:75,ageText:"61–75",source:niva,benefits,uin:"NBHHLIP27053V022627",note:"Ask for the quoted co-pay. The brochure lists a 50% standard co-pay with modification options."};
+const plans=[
+ {name:"HDFC ERGO Optima Select",min:18,max:Infinity,ageText:"18 and above",room:"private",amounts:[5,7.5,10,15,20,25],source:hdfc,benefits:hdfc+"#page=60",uin:"HDFHLIP26058V082526",note:"Optima Select is a variant of my:Optima Secure. Check the room category on your quote because optional changes are available."},
+ {...senior,name:"Niva Bupa Senior First Gold",room:"shared",amounts:[5,10]},
+ {...senior,name:"Niva Bupa Senior First Platinum",room:"private",amounts:[5,10,15,20,25]}
+];
+function assess(plan,age,cover,room){
+ const ageOK=age>=plan.min && age<=plan.max;
+ const coverOK=plan.amounts.includes(cover);
+ const roomOK=room==="any" || plan.room===room;
+ return {plan,ageOK,coverOK,roomOK,match:ageOK && coverOK && roomOK};
+}
+function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
+function source(label,url){const a=node("a",label);a.href=url;a.target="_blank";a.rel="noopener noreferrer";return a}
+function card({plan,match,ageOK,coverOK,roomOK}){
+ const a=node("article","");if(!match)a.className="miss";
+ const status=node("p",match?"Matches your selections":"Outside your selections");status.className="status";
+ const list=node("ul","");
+ list.append(node("li",(ageOK?"Age fits":"Age outside range")+" · Adult entry "+plan.ageText),
+ node("li",(coverOK?"Cover offered":"Selected cover unavailable")+" · ₹"+plan.amounts.join(" / ")+" lakh"),
+ node("li",(roomOK?"Room fits":"Room differs")+" · "+(plan.room==="shared"?"Shared room":"Single private room")));
+ a.append(node("h3",plan.name),status,list,node("p",plan.note),source("Entry age",plan.source)," · ",source("Benefit table",plan.benefits),node("small","UIN "+plan.uin));
+ return a;
+}
+const form=document.querySelector("#compare"), results=document.querySelector("#results"), summary=document.querySelector("#summary"), explain=document.querySelector("#explain");
+form.oninput=()=>{results.replaceChildren();summary.textContent="Your shortlist";explain.textContent="Choose Compare plans to apply your selections."};
+form.onsubmit=e=>{
+ e.preventDefault();
+ const age=document.querySelector("#age").valueAsNumber, cover=Number(document.querySelector("#cover").value), room=document.querySelector("#room").value;
+ if(!Number.isSafeInteger(age)||age<18)return;
+ const rows=plans.map(p=>assess(p,age,cover,room)).sort((a,b)=>Number(b.match)-Number(a.match));
+ const count=rows.filter(r=>r.match).length;
+ summary.textContent=count===1?"1 variant matches all three selections":count+" variants match all three selections";
+ explain.textContent="Age "+age+" · ₹"+cover+" lakh · "+(room==="private"?"Single private room":"Either room category")+". "+(count>1?"Matching variants are tied on these criteria. Compare their quotes and terms below.":count===0?"See which criteria each variant missed.":"Review the matching variant and the trade-offs below.");
+ results.replaceChildren(...rows.map(card));
+};
+</script></body></html>
