@@ -96,6 +96,12 @@ function search() {
     "No exact text match. Try a shorter term or another spelling. A missing match alone does not establish coverage.";
   renderMore();
 }
+byId("query").oninput = () => {
+  hits = []; shown = 0; phrase = "";
+  byId("summary").textContent = "";
+  byId("results").replaceChildren();
+  byId("more").hidden = true;
+};
 byId("search").onsubmit = event => {event.preventDefault(); search();};
 byId("examples").onclick = event => {if(event.target.tagName==="BUTTON"){byId("query").value=event.target.textContent;search();}};
 byId("more").onclick=renderMore;
