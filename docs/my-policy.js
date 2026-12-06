@@ -1,3 +1,4 @@
+import {answerQuestion} from "./policy-answers.mjs";
 const byId = id => document.getElementById(id);
 const fileInput = byId("file"), status = byId("status"), panel = byId("search-panel");
 let parser, task, originalURL, generation = 0, pages = [], hits = [], shown = 0, phrase = "";
@@ -13,6 +14,7 @@ function forget() {
   generation++;
   if (task) { task.destroy().catch(() => {}); task = null; }
   if (originalURL) { URL.revokeObjectURL(originalURL); originalURL = null; }
+  byId("question").value=""; byId("qa-result").replaceChildren(); byId("qa-panel").hidden=true;
   pages = []; hits = []; shown = 0; phrase = "";
   byId("query").value = ""; byId("summary").textContent = "";
   byId("results").replaceChildren(); byId("more").hidden = true;
@@ -57,7 +59,7 @@ fileInput.onchange = async () => {
     if (current !== generation) return;
     pages = extracted;
     originalURL = URL.createObjectURL(new Blob([file],{type:"application/pdf"}));
-    panel.hidden = !pages.length;
+    panel.hidden = !pages.length; byId("qa-panel").hidden = !pages.length;
     status.textContent = file.name + " · " + pages.length + " of " + total + " pages searchable." +
       (unreadable ? " Some pages have no readable text. For those pages, use a searchable copy." : "");
   } catch (error) {
@@ -97,3 +99,26 @@ function search() {
 byId("search").onsubmit = event => {event.preventDefault(); search();};
 byId("examples").onclick = event => {if(event.target.tagName==="BUTTON"){byId("query").value=event.target.textContent;search();}};
 byId("more").onclick=renderMore;
+
+function askPolicy() {
+  const result=byId("qa-result");
+  result.replaceChildren();
+  const matches=answerQuestion(byId("question").value,pages);
+  const lead=document.createElement("p");
+  result.append(lead);
+  if (!matches.length) {
+    lead.textContent="I couldn’t find a clear answer in the searchable pages. Try one benefit at a time, use the wording search below, or check the policy schedule. This alone does not tell you whether a claim is covered.";
+    return;
+  }
+  lead.textContent=matches[0].answer || "I found related wording, but cannot establish a definite answer from it. Check the cited pages, including their exceptions.";
+  for(const [i,match] of matches.entries()){
+    const section=document.createElement(i===0?"article":"details");
+    if(i){const summary=document.createElement("summary");summary.textContent="Another relevant passage · PDF page "+match.page;section.append(summary);}
+    const quote=document.createElement("blockquote");quote.textContent=match.text;
+    const a=document.createElement("a");a.href=originalURL+"#page="+match.page;a.rel="noopener noreferrer";a.target="_blank";
+    a.textContent="Open PDF page "+match.page;section.append(quote,a);result.append(section);
+  }
+}
+byId("qa-form").onsubmit=event=>{event.preventDefault();askPolicy();};
+byId("qa-examples").onclick=event=>{if(event.target.tagName==="BUTTON"){byId("question").value=event.target.textContent;askPolicy();}};
+byId("question").oninput=()=>byId("qa-result").replaceChildren();
