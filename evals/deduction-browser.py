@@ -1,5 +1,6 @@
 """Run against docs/ served locally or an existing deployment. Uses only fictional amounts."""
 import argparse
+from datetime import datetime, timezone
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -63,6 +64,17 @@ def run(base, chrome):
         status = {"uin":"ICIHLIP23144V072223","reviewed_sha256":"07ab967d16cf1ad3e8863084d52d43d1b2449b3613ab220f5ea11c66788a18fe",
                   "state":"changed","checked_at":"2020-01-01T00:00:00Z"}
         page.route("**/policy-status/icici.json", lambda route: route.fulfill(json=status))
+        status.update(state="unavailable", checked_at=datetime.now(timezone.utc).isoformat(),
+                      reasons={"pdf":"http_403","listing":"http_403"}, last_match_at="2025-01-01T12:00:00Z")
+        page.reload()
+        page.locator("#policy").select_option("icici")
+        page.get_by_text("ICICI declined the automated requests", exact=False).wait_for()
+        assert "Both sources last matched" in page.locator("#source-status").inner_text()
+        status.update(state="match", checked_at="2025-01-01T12:00:00Z")
+        page.reload()
+        page.locator("#policy").select_option("icici")
+        page.get_by_text("over 48 hours old", exact=False).wait_for()
+        status.update(state="changed")
         page.reload()
         page.locator("#policy").select_option("icici")
         page.get_by_text("The insurer’s source changed.", exact=False).wait_for()

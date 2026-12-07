@@ -1,5 +1,6 @@
 import hashlib
 import unittest
+from urllib.error import HTTPError
 
 from scripts.check_pdf_updates import LISTING, inspect, status_for
 from src.agent.deduction import compare_deduction
@@ -24,7 +25,7 @@ class SourceTests(unittest.TestCase):
 
     def check(self, pdf, uin, previous=None):
         html = f"<table><tr><td>ICICI Lombard Complete Health Insurance</td><td>4128</td><td>{uin}</td></tr></table>"
-        checks = inspect(self.edition, lambda url: html.encode() if url == LISTING else pdf)
+        checks, _ = inspect(self.edition, lambda url: html.encode() if url == LISTING else pdf)
         return status_for(self.edition, checks, previous or {})
 
     def test_published_sources_match(self):
@@ -41,3 +42,19 @@ class SourceTests(unittest.TestCase):
     def test_failed_check_keeps_pending_review(self):
         previous = self.check(b"%PDF-new", self.edition["uin"])
         self.assertEqual(self.check(b"Access denied", "", previous)["state"], "changed")
+
+    def test_denied_sources_record_the_response(self):
+        def denied(url):
+            raise HTTPError(url, 403, "Forbidden", {}, None)
+        checks, reasons = inspect(self.edition, denied)
+        self.assertEqual(set(checks.values()), {"unavailable"})
+        self.assertEqual(reasons, {"pdf": "http_403", "listing": "http_403"})
+
+    def test_outage_preserves_only_a_matching_editions_history(self):
+        old = self.check(self.pdf, self.edition["uin"])
+        old.pop("last_match_at")  # Also read the previous release's status format.
+        outage = self.check(b"Access denied", "", old)
+        self.assertEqual(outage["last_match_at"], old["checked_at"])
+        self.assertEqual(self.check(b"Access denied", "", outage)["last_match_at"], old["checked_at"])
+        old["uin"] = "older edition"
+        self.assertIsNone(self.check(b"Access denied", "", old)["last_match_at"])

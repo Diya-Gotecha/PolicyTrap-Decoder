@@ -1,6 +1,6 @@
 # PolicyTrap Decoder | Project handoff and roadmap
 
-**Status as of December 1, 2026** · Tested local prototype for one inpatient room-rent rule.
+**Status as of 8 December 2026** · The private ICICI deduction checker is live. The wording review confirmed the relevant clauses on PDF pages 5 and 32 and the UIN listed for product 4128. ICICI declined the automated downloads. The checker distinguishes that dated review from the daily file comparison and shows a previous successful comparison date when one exists.
 
 ## The problem
 

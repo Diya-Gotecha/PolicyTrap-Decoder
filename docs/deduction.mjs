@@ -64,6 +64,22 @@ async function checkSource() {
             changed = false;
             online = "The published PDF and listed policy version matched the reviewed edition on " +
                 new Date(status.checked_at).toLocaleDateString("en-IN", {year:"numeric", month:"short", day:"numeric"}) + ".";
+        } else if (!changed && Number.isFinite(age) && age >= -300000) {
+            const date = value => new Date(value).toLocaleDateString("en-IN", {
+                year: "numeric", month: "short", day: "numeric", timeZone: "Asia/Kolkata"
+            });
+            let detail = "The daily check could not confirm both sources.";
+            if (age >= 48 * 3600000) detail = "The last report is over 48 hours old.";
+            else if (status.reasons?.pdf === "http_403" && status.reasons?.listing === "http_403")
+                detail = "ICICI declined the automated requests for its PDF and renewal table.";
+            else if (status.checks?.pdf === "match") detail = "The PDF matched. The renewal listing could not be confirmed.";
+            else if (status.checks?.listing === "match") detail = "The listed policy ID matched. The PDF could not be confirmed.";
+            online = "Current publication status is unconfirmed. Last attempted " + date(status.checked_at) + ". " + detail;
+            const lastMatch = Date.parse(status.last_match_at || (status.state === "match" ? status.checked_at : ""));
+            if (Number.isFinite(lastMatch) && lastMatch <= Date.parse(status.checked_at)) {
+                online += " Both sources last matched on " + date(lastMatch) + ".";
+            }
+            online += " You can verify your own copy below.";
         } else throw Error();
     } catch {
         if (version !== statusVersion) return;
