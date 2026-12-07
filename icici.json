@@ -6,5 +6,10 @@
     "pdf": "unavailable",
     "listing": "unavailable"
   },
-  "checked_at": "2026-12-07T18:58:36.156351+00:00"
+  "checked_at": "2026-12-07T19:03:46.313988+00:00",
+  "last_match_at": null,
+  "reasons": {
+    "pdf": "http_403",
+    "listing": "http_403"
+  }
 }
