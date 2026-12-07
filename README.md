@@ -3,7 +3,7 @@
 [Open the free PolicyTrap guide](https://diya-gotecha.github.io/PolicyTrap-Decoder/). Explore a synthetic hospital bill or ask about six reviewed ICICI room-rent topics. Optional topic matching uses FLAN-T5 Small on your device.
 
 
-> **Current milestone** · A tested local ICICI inpatient room-rent prototype with deterministic rupee calculations and exact PDF-page citations. See the [project handoff and roadmap](HANDOFF.md).
+**Check your own bill.** Enter the daily allowance, daily room rate, days and total deduction to see what the direct room charge could explain. The checker runs on your device and links to the reviewed ICICI wording on PDF pages 5 and 32. [Check my deduction](https://diya-gotecha.github.io/PolicyTrap-Decoder/deduction.html) · [Project handoff and roadmap](HANDOFF.md)
 
 [![Cost: ₹0/month](https://img.shields.io/badge/Cost-₹0%2Fmonth-brightgreen.svg)](#5-₹0month-constraint--engineering-trade-offs)
 [![Python: 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)]()

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://raw.githubusercontent.com/Diya-Gotecha/PolicyTrap-Decoder/policy-status/icici.json; form-action 'none'; base-uri 'none'">
+<title>Check my deduction · PolicyTrap Decoder</title><link rel="stylesheet" href="./deduction.css"></head>
+<body><header><div><strong>PolicyTrap Decoder</strong><nav><a href="./index.html">Sample bill</a><a href="./my-policy.html">Read my policy</a><a href="./compare.html">Compare policies</a></nav></div></header>
+<main><h1>Check my deduction</h1>
+<p>Compare your insurer’s deduction with the extra cost of your hospital room. Your figures and files stay in this browser tab.</p>
+<section><h2>Choose your policy wording</h2>
+<label for="policy">Insurer and policy</label>
+<select id="policy"><option value="">Choose a policy</option><option value="icici">ICICI Lombard Complete Health Insurance · Health Shield</option><option value="other">Another wording or insurer</option></select>
+<p id="other" hidden>This calculator covers the reviewed ICICI edition. You can <a href="./my-policy.html">read another policy privately</a> and find its clauses by PDF page.</p>
+<div id="edition" hidden><p>Reviewed wording <strong>ICIHLIP23144V072223</strong>. Check the UIN, plan, schedule and any endorsements for this admission.</p>
+<p id="source-status" role="status"></p>
+<label class="check"><input type="checkbox" id="confirm"> My schedule uses this wording and the room limit on PDF page 5 applies to this stay.</label>
+<details><summary>Verify a copy of the policy wording on this device</summary>
+<p>Choose the insurer’s wording PDF to check whether it is the exact reviewed file. A personal schedule or a revised edition may be a different file.</p>
+<input type="file" id="file" accept="application/pdf,.pdf" aria-label="Wording PDF"><button type="button" id="remove" hidden>Remove PDF</button>
+<p role="status" id="file-status"></p></details>
+<p id="sources"></p></div></section>
+<section id="bill" hidden><h2>Enter your bill details</h2><p>Use one ordinary inpatient room at one daily rate. ICU stays, mixed room rates and room-category allowances without a confirmed tariff need a separate review.</p>
+<form id="form" autocomplete="off"><fieldset id="fields" disabled><legend>Amounts in rupees</legend><div class="grid">
+<label>Daily room allowance (₹)<input id="allowance" inputmode="decimal" required placeholder="e.g. 5000"><small>From your schedule or the hospital tariff for your entitled room.</small></label>
+<label>Daily room charge (₹)<input id="charged" inputmode="decimal" required placeholder="e.g. 8000"><small>Room and boarding only, from the itemized bill.</small></label>
+<label>Days at this rate<input id="days" inputmode="numeric" required placeholder="e.g. 3"></label>
+<label>Insurer’s total deduction (₹)<input id="deducted" inputmode="decimal" required placeholder="e.g. 25000"><small>From the settlement breakdown for this bill.</small></label></div>
+<button type="submit">Check my deduction</button> <button type="button" id="clear">Clear figures</button></fieldset></form>
+<p id="message" role="alert"></p><div role="status" aria-live="polite" id="result"></div></section>
+<noscript>Enable JavaScript to check a deduction privately on this device.</noscript></main><script type="module" src="./deduction.mjs"></script></body></html>

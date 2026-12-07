@@ -1,0 +1,26 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #f6f5ee; color: #192f2b; font: 1rem/1.55 system-ui, sans-serif }
+main, header div { max-width: 52rem; margin: auto; padding: 1rem 1.2rem }
+header { background: #173c34; color: white }
+header div, nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between }
+header a { color: white }
+a, summary { color: #075b46 }
+h1, h2 { font-family: Georgia, serif; line-height: 1.15 }
+h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); margin-bottom: .5rem }
+h2 { margin-top: 0 }
+section { background: #fffefa; border: 1px solid #cbd6c9; padding: clamp(1rem, 4vw, 1.7rem); border-radius: .85rem; margin: 1.2rem 0 }
+label, small { display: block }
+label { font-weight: 650 }
+small { font-weight: normal; color: #455b52 }
+input, select, button { font: inherit; padding: .6rem; border: 1px solid #698678; color: inherit; border-radius: .4rem; max-width: 100% }
+select, .grid input { display: block; width: 100%; margin: .35rem 0 }
+.check { margin: 1rem 0 }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; margin: .65rem 0 1.2rem }
+fieldset { min-width: 0; border: 0; padding: 0; margin: 0 }
+legend { padding: 0; color: #455b52 }
+button, summary { cursor: pointer }
+button { background: white; margin: .2rem 0 }
+button[type=submit] { color: white; background: #175540 }
+:focus-visible { outline: 3px solid #a65d10; outline-offset: 2px }
+#result:not(:empty) { border-left: .25rem solid #51836b; padding-left: 1rem }
+#message { color: #81331c }

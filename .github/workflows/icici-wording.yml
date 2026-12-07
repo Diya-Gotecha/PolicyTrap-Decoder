@@ -1,0 +1,46 @@
+name: Check ICICI policy wording
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/icici-wording.yml'
+      - 'scripts/check_pdf_updates.py'
+      - 'docs/deduction-rule.mjs'
+permissions:
+  contents: write
+concurrency:
+  group: icici-wording-status
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare insurer sources and publish the check result
+        shell: bash
+        run: |
+          set -euo pipefail
+          script="$PWD/scripts/check_pdf_updates.py"
+          status_dir="$RUNNER_TEMP/policy-status"
+          if git ls-remote --exit-code --heads origin policy-status; then
+            git fetch --depth=1 origin refs/heads/policy-status
+            git worktree add --detach "$status_dir" FETCH_HEAD
+          else
+            # Only an absent branch (exit code 2) is a valid first run.
+            code=$?
+            test "$code" = 2
+            git worktree add --detach "$status_dir" HEAD
+            git -C "$status_dir" switch --orphan policy-status
+          fi
+          python3 "$script" "$status_dir/icici.json"
+          git -C "$status_dir" config user.name "github-actions[bot]"
+          git -C "$status_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$status_dir" add icici.json
+          git -C "$status_dir" commit -m "chore(policy): record ICICI wording check"
+          git -C "$status_dir" push origin HEAD:refs/heads/policy-status
+          # Surface changes and failed retrievals in Actions as well as the checker.
+          python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["state"] != "match")' "$status_dir/icici.json"
