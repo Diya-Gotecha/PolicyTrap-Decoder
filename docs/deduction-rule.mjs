@@ -9,4 +9,4 @@ compare_deduction = function flx_compare_deduction (allowance, charged, days, de
 };
 
 export { compare_deduction };
-export const edition = {"uin": "ICIHLIP23144V072223", "sha256": "07ab967d16cf1ad3e8863084d52d43d1b2449b3613ab220f5ea11c66788a18fe", "url": "https://www.icicilombard.com/docs/default-source/default-document-library/icihlip23144v072223-icici-lombard-complete-health-insurance.pdf", "filename": "icici_complete_health.pdf"};
+export { edition } from "./icici-edition.mjs";

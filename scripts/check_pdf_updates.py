@@ -100,9 +100,7 @@ def status_for(edition, checks, previous):
 
 
 if __name__ == "__main__":
-    # This asset is generated after verifying the local PDF, UIN and both cited pages.
-    module = (ROOT / "docs/deduction-rule.mjs").read_text(encoding="utf-8")
-    edition = json.loads(module.split("export const edition = ", 1)[1].strip().removesuffix(";"))
+    edition = json.loads((ROOT / "data/document_registry.json").read_text(encoding="utf-8"))["icici_deduction_checker"]
     path = Path(sys.argv[1])
     previous = json.loads(path.read_text()) if path.exists() else {}
     checks, reasons = inspect(edition)

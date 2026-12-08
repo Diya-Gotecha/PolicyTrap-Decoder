@@ -1,5 +1,7 @@
 # PolicyTrap Decoder & Autonomous Claims Triage Engine
 
+Maintainers can verify a new public ICICI wording locally when the daily check is blocked. [Review and publish a wording update](MAINTAINER.md)
+
 [Open the free PolicyTrap guide](https://diya-gotecha.github.io/PolicyTrap-Decoder/). Explore a synthetic hospital bill or ask about six reviewed ICICI room-rent topics. Optional topic matching uses FLAN-T5 Small on your device.
 
 

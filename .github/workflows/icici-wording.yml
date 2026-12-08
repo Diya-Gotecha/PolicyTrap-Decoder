@@ -8,7 +8,7 @@ on:
     paths:
       - '.github/workflows/icici-wording.yml'
       - 'scripts/check_pdf_updates.py'
-      - 'docs/deduction-rule.mjs'
+      - 'data/document_registry.json'
 permissions:
   contents: write
 concurrency:
@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - run: python3 scripts/review_icici.py --check
       - name: Compare insurer sources and publish the check result
         shell: bash
         run: |

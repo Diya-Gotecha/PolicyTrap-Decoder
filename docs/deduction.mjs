@@ -1,4 +1,5 @@
-import { compare_deduction, edition } from "./deduction-rule.mjs";
+import { compare_deduction } from "./deduction-rule.mjs";
+import { edition } from "./icici-edition.mjs";
 
 const byId = id => document.getElementById(id);
 const form = byId("form");
@@ -21,8 +22,9 @@ function resetResult() {
 function sourceLinks() {
     const box = document.createElement("span");
     box.append(edition.filename + " · ");
-    for (const [page, label] of [[5, "Room limit"], [32, "Claim adjustments"]]) {
-        if (page === 32) box.append(" · ");
+    for (const [key, label] of [["room", "Room limit"], ["claims", "Claim adjustments"]]) {
+        const page = edition.pages[key];
+        if (key === "claims") box.append(" · ");
         const link = document.createElement("a");
         link.href = (localUrl || edition.url) + "#page=" + page;
         link.target = "_blank";
@@ -172,6 +174,10 @@ form.addEventListener("submit", event => {
         result.append(sourceLinks());
     } catch (error) { byId("message").textContent = error.message; }
 });
+byId("review-uin").textContent = edition.uin;
+byId("review-note").textContent = "Wording reviewed on " + edition.reviewed +
+    ". Room limit on PDF page " + edition.pages.room + " and claim adjustments on PDF page " + edition.pages.claims + ".";
+byId("room-page").textContent = edition.pages.room;
 renderGate();
 checkSource();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkSource(); });
