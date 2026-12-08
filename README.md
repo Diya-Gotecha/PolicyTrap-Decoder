@@ -5,13 +5,60 @@ Maintainers can verify a new public ICICI wording locally when the daily check i
 [Open the free PolicyTrap guide](https://diya-gotecha.github.io/PolicyTrap-Decoder/). Explore a synthetic hospital bill or ask about six reviewed ICICI room-rent topics. Optional topic matching uses FLAN-T5 Small on your device.
 
 
-**Check your own bill.** Enter the daily allowance, daily room rate, days and total deduction to see what the direct room charge could explain. The checker runs on your device and links to the reviewed ICICI wording on PDF pages 5 and 32. [Check my deduction](https://diya-gotecha.github.io/PolicyTrap-Decoder/deduction.html) · [Project handoff and roadmap](HANDOFF.md)
+**Check your own bill.** Enter the daily allowance, daily room rate, days and total deduction to see what the direct room charge could explain. The checker runs on your device and links to the exact pages recorded for the reviewed ICICI edition. [Check my deduction](https://diya-gotecha.github.io/PolicyTrap-Decoder/deduction.html) · [Project handoff and roadmap](HANDOFF.md)
 
 [![Cost: ₹0/month](https://img.shields.io/badge/Cost-₹0%2Fmonth-brightgreen.svg)](#5-₹0month-constraint--engineering-trade-offs)
 [![Python: 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)]()
-[![Embeddings: BAAI/bge-small-en-v1.5](https://img.shields.io/badge/Embeddings-BAAI%2Fbge--small--en--v1.5-orange.svg)]()
-[![LLM: Groq Llama-3.3-70B + Gemini 2.5 Flash](https://img.shields.io/badge/LLM-Groq%2070B%20%7C%20Gemini%202.5%20Flash-purple.svg)]()
-[![Deployment: Hugging Face Spaces](https://img.shields.io/badge/Deploy-Hugging%20Face%20Spaces-yellow.svg)]()
+
+## Live architecture
+
+```mermaid
+flowchart TD
+    subgraph Release["Maintainer and GitHub"]
+        PDF["Official wording PDF on maintainer device"] --> Inspect["Read UIN, hash file and locate both complete clauses"]
+        Inspect --> Equivalent{"Supported passages match?"}
+        Equivalent -->|No| Hold["Stop for rule review and tests"]
+        Equivalent -->|Yes| Human["Maintainer reads both pages, confirms source and applicability"]
+        Human --> PR["Review branch and pull request with public metadata"]
+        PR --> CI["Validation and browser tests"]
+        CI -->|Pass and merge| Site["GitHub Pages serves the checker and approved edition"]
+        CI -->|Fail| Hold
+        Monitor["Daily GitHub Action compares official PDF and renewal listing"] --> Status["Public status for this UIN and fingerprint"]
+    end
+    subgraph Device["Policyholder's browser"]
+        Site --> Reader
+        Site --> Guide["Sample bill: precomputed Python scenarios and reviewed answers"]
+        Site --> Compare["Plan comparison: age, cover and room preference filters"]
+        Site --> Choose["Select ICICI wording and confirm policy schedule"]
+        Status --> Gate{"Known source change?"}
+        Choose --> Gate
+        Gate -->|Yes| Verify["Verify exact reviewed PDF locally to continue"]
+        Verify -->|Match| Bill["Enter allowance, charged rate, days and deduction"]
+        Verify -->|Different PDF| Reader["Read my policy: local PDF.js text and page search"]
+        Gate -->|No known change| Bill
+        Bill --> Math["Integer-paise arithmetic compiled from Python"]
+        Math --> Result["Room difference, remaining deduction and two PDF page links"]
+    end
+```
+
+**A one-minute interview walkthrough.** “A family received a ₹25,000 deduction. Their policy schedule allows ₹5,000 a day and the hospital charged ₹8,000 for three days. The browser calculates ₹9,000 in extra room cost. That leaves ₹16,000 to reconcile with the itemized settlement. I can open the exact room clause and claim-adjustments page to explain where the rule comes from. The figures and any selected PDF stay on the device.”
+
+**Where AI fits.** The sample guide can optionally download FLAN-T5 Small to pick a reviewed answer topic. The personal PDF reader retrieves relevant text on-device and links to the source page. The deduction checker needs neither a model download nor a paid inference service. The separate comparison page filters three reviewed plan variants by the visitor’s preferences.
+
+**What happens when ICICI is unavailable?** The checker displays the latest attempt and its uncertainty. The user can verify their edition locally. A detected replacement pauses the preset. A maintainer can review a new official copy offline and propose an update through Git. The historical sample remains tied to its original edition.
+
+### What the end-to-end tests cover
+
+| Journey | Browser scenarios | Examples |
+| --- | ---: | --- |
+| Choosing the policy | 4 | First visit, other insurer, missing confirmation, finding a category tariff |
+| Checking a valid bill | 18 | No upgrade, partial deduction, one-paise difference, pasted INR and Indian comma grouping |
+| Correcting invalid entries | 20 | Missing schedule, percentage entitlement, foreign currency, fractional days |
+| Using and clearing results | 6 | Exact page links, edits, clearing figures, switching policies and checking network activity |
+| Publication status | 10 | Matched, blocked, partial, stale, changed and wrong-edition reports |
+| Mobile layout | 1 | Form and guidance fit a 360-pixel screen |
+
+The 59 scenarios use fictional bills and controlled monitor responses. A separate browser test exercises the actual deployed status, verifies the reviewed PDF and rejects a different file. The release test also exercises the sample bill, comparison and private reader. To repeat the 59-case suite, serve `docs/` locally, install Python Playwright and Chromium, then run `python evals/real_life_browser.py http://127.0.0.1:8000`. Each passing scenario prints its name. [Scenario suite](evals/real_life_browser.py) · [PDF verification tests](evals/deduction-browser.py) · [Release journeys](evals/browser-release.test.cjs)
 
 ---
 

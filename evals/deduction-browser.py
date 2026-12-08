@@ -31,7 +31,7 @@ def run(base, chrome, source=None):
             page.locator("button[type=submit]").click()
             assert "₹9,000" in page.locator("#result h2").inner_text()
             assert page.locator("#result a").first.get_attribute("href") == edition["url"] + "#page=" + pages[0]
-        page.locator("summary").click()
+        page.locator("#edition summary").click()
         page.locator("#file").set_input_files(source)
         page.get_by_text("Exact reviewed PDF verified.", exact=False).wait_for()
         assert page.locator("#bill").is_visible()
@@ -86,7 +86,7 @@ def run(base, chrome, source=None):
         page.get_by_text("The insurer’s source changed.", exact=False).wait_for()
         page.locator("#confirm").check()
         assert page.locator("#bill").is_hidden()
-        page.locator("summary").click()
+        page.locator("#edition summary").click()
         page.locator("#file").set_input_files(source)
         page.get_by_text("Exact reviewed PDF verified.", exact=False).wait_for()
         assert page.locator("#bill").is_visible()

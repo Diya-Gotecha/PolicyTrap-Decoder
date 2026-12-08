@@ -9,9 +9,9 @@
 <p>Compare your insurer’s deduction with the extra cost of your hospital room. Your figures and files stay in this browser tab.</p>
 <section><h2>Choose your policy wording</h2>
 <label for="policy">Insurer and policy</label>
-<select id="policy"><option value="">Choose a policy</option><option value="icici">ICICI Lombard Complete Health Insurance · Health Shield</option><option value="other">Another wording or insurer</option></select>
+<select id="policy" disabled><option value="">Choose a policy</option><option value="icici">ICICI Lombard Complete Health Insurance · Health Shield</option><option value="other">Another wording or insurer</option></select>
 <p id="other" hidden>This calculator covers the reviewed ICICI edition. You can <a href="./my-policy.html">read another policy privately</a> and find its clauses by PDF page.</p>
-<div id="edition" hidden><p>Reviewed wording <strong id="review-uin"></strong>. Check the UIN, plan, schedule and any endorsements for this admission.</p>
+<div id="edition" hidden><p>Look for the policy ID (UIN) on your schedule. This checker covers <strong id="review-uin"></strong>. Check your plan and any endorsements for this admission.</p>
 <p id="source-status" role="status"></p>
 <p><small id="review-note"></small></p>
 <label class="check"><input type="checkbox" id="confirm"> My schedule uses this wording and the room limit on PDF page <span id="room-page"></span> applies to this stay.</label>
@@ -21,6 +21,7 @@
 <p role="status" id="file-status"></p></details>
 <p id="sources"></p></div></section>
 <section id="bill" hidden><h2>Enter your bill details</h2><p>Use one ordinary inpatient room at one daily rate. ICU stays, mixed room rates and room-category allowances without a confirmed tariff need a separate review.</p>
+<details><summary>Where do I find my daily allowance?</summary><p>Look under inpatient room or room and boarding in your schedule. If it gives a room category, ask the hospital for the daily tariff for that category. If it gives a percentage, confirm the rupee limit with your insurer. Leave the amount blank until you have it.</p><a href="./my-policy.html">Find room wording in my PDF</a></details>
 <form id="form" autocomplete="off"><fieldset id="fields" disabled><legend>Amounts in rupees</legend><div class="grid">
 <label>Daily room allowance (₹)<input id="allowance" inputmode="decimal" required placeholder="e.g. 5000"><small>From your schedule or the hospital tariff for your entitled room.</small></label>
 <label>Daily room charge (₹)<input id="charged" inputmode="decimal" required placeholder="e.g. 8000"><small>Room and boarding only, from the itemized bill.</small></label>

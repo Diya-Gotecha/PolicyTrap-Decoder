@@ -135,14 +135,16 @@ form.addEventListener("input", resetResult);
 
 function readMoney(id, positive) {
     const field = byId(id);
-    const value = field.value.trim();
+    const value = field.value.trim().replace(/^(?:₹|INR|Rs\.?)\s*/i, "");
     // Accept plain amounts and correctly grouped Indian or international amounts.
     const format = /^(?:\d+|\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/;
     const parts = value.replaceAll(",", "").split(".");
     const amount = Number(parts[0]) * 100 + Number((parts[1] || "").padEnd(2,"0"));
     if (!format.test(value) || !Number.isSafeInteger(amount) || amount > 99999999999 || (positive && !amount)) {
         field.focus();
-        throw Error("Enter " + (positive ? "a positive amount" : "zero or a positive amount") + " up to ₹99,99,99,999.99 with at most two decimal places.");
+        const labels = {allowance: "Daily room allowance", charged: "Daily room charge", deducted: "Insurer’s total deduction"};
+        throw Error(labels[id] + " must be " + (positive ? "a positive amount" : "zero or a positive amount") +
+            " up to ₹99,99,99,999.99. Use up to two decimal places, for example ₹5,000.50.");
     }
     return amount;
 }
@@ -178,6 +180,7 @@ byId("review-uin").textContent = edition.uin;
 byId("review-note").textContent = "Wording reviewed on " + edition.reviewed +
     ". Room limit on PDF page " + edition.pages.room + " and claim adjustments on PDF page " + edition.pages.claims + ".";
 byId("room-page").textContent = edition.pages.room;
+byId("policy").disabled = false;
 renderGate();
 checkSource();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkSource(); });

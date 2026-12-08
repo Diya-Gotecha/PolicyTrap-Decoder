@@ -18,3 +18,11 @@ jobs:
       - run: python scripts/review_icici.py --check
       - run: python -m unittest discover -s evals -p 'test_deduction*.py' -v
       - run: node --test evals/policy-answers.test.mjs
+      - name: Exercise the checker in Chrome using fictional bills
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m http.server 8000 --bind 127.0.0.1 --directory docs &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8000/ -o /dev/null
+          python evals/real_life_browser.py http://127.0.0.1:8000 --chrome "$(command -v google-chrome)"
