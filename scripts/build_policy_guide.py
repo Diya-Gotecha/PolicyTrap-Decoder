@@ -22,14 +22,16 @@ def build(root=ROOT):
     data = {"scenarios": scenarios, "pdf": "data/raw_pdfs/" + PDF_NAME}
     template = (Path(__file__).resolve().parents[1] / "src/guide/guide.html").read_text(encoding="utf-8")
     output = root / "Policy guide.html"
-    output.write_text(template.replace("__GUIDE_DATA__", json.dumps(data).replace("<", "\\u003c")), encoding="utf-8")
+    checklist = "compare-health-insurance-checklist.html"
+    local_template = template.replace("__CHECKLIST_URL__", "docs/" + checklist)
+    output.write_text(local_template.replace("__GUIDE_DATA__", json.dumps(data).replace("<", "\\u003c")), encoding="utf-8")
     registry = json.loads((root / "data/document_registry.json").read_text(encoding="utf-8"))
     public_data = {**data, "pdf": registry["icici_complete_health"]["url"],
                    "modelWorker": "./policy-model.js"}
     public_dir = root / "docs"
     public_dir.mkdir(exist_ok=True)
     (public_dir / "index.html").write_text(
-        template.replace("__GUIDE_DATA__", json.dumps(public_data).replace("<", "\\u003c")),
+        template.replace("__CHECKLIST_URL__", "./" + checklist).replace("__GUIDE_DATA__", json.dumps(public_data).replace("<", "\\u003c")),
         encoding="utf-8",
     )
     return output

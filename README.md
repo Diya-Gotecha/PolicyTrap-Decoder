@@ -12,6 +12,8 @@ Maintainers can verify a new public ICICI wording locally when the daily check i
 
 ## Live architecture
 
+GitHub Pages serves five public pages. The homepage and comparison page link to the family insurance checklist. Each public page declares its canonical URL, and the sitemap lists all five. The comparison still uses one adult’s preferences. Private policy search and deduction calculations run in the visitor’s browser. [Family checklist](https://diya-gotecha.github.io/PolicyTrap-Decoder/compare-health-insurance-checklist.html) · [Public sitemap](https://diya-gotecha.github.io/PolicyTrap-Decoder/sitemap.xml)
+
 ```mermaid
 flowchart TD
     subgraph Release["Maintainer and GitHub"]
@@ -26,6 +28,8 @@ flowchart TD
         Monitor["Daily GitHub Action compares official PDF and renewal listing"] --> Status["Public status for this UIN and fingerprint"]
     end
     subgraph Device["Policyholder's browser"]
+        Site --> Checklist["Education: family insurance checklist"]
+        Site --> Sitemap["Public sitemap: five canonical URLs"]
         Site --> Reader
         Site --> Guide["Sample bill: precomputed Python scenarios and reviewed answers"]
         Site --> Compare["Plan comparison: age, cover and room preference filters"]
@@ -245,3 +249,9 @@ python scripts/inspect_pdf_mess.py
 ## Local ICICI room-rent demo
 
 Run an example inpatient bill against the registered ICICI policy wording. See the [demo guide](docs/icici-room-rent-demo.md) for commands, page citations, and instructions for another bill.
+
+### Free guides for policyholders
+
+- [How to compare health insurance for your family in India](https://diya-gotecha.github.io/PolicyTrap-Decoder/compare-health-insurance-checklist.html)
+- [Check a health insurance room-rent deduction](https://diya-gotecha.github.io/PolicyTrap-Decoder/deduction.html)
+- [Search your health insurance policy wording privately](https://diya-gotecha.github.io/PolicyTrap-Decoder/my-policy.html)
