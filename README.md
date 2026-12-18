@@ -12,7 +12,7 @@ Maintainers can verify a new public ICICI wording locally when the daily check i
 
 ## Live architecture
 
-GitHub Pages serves five public pages. The homepage and comparison page link to the family insurance checklist. Each public page declares its canonical URL, and the sitemap lists all five. The comparison still uses one adult’s preferences. Private policy search and deduction calculations run in the visitor’s browser. [Family checklist](https://diya-gotecha.github.io/PolicyTrap-Decoder/compare-health-insurance-checklist.html) · [Public sitemap](https://diya-gotecha.github.io/PolicyTrap-Decoder/sitemap.xml)
+The [family comparison](https://diya-gotecha.github.io/PolicyTrap-Decoder/family.html) checks each person separately against three reviewed variants. Each result uses the person’s age and the selected cover and room preferences. Optional condition details stay in the tab. The insurer confirms acceptance and family-floater eligibility. The comparison runs on GitHub Pages without accounts or a storage service. [Public sitemap](https://diya-gotecha.github.io/PolicyTrap-Decoder/sitemap.xml)
 
 ```mermaid
 flowchart TD
@@ -29,10 +29,12 @@ flowchart TD
     end
     subgraph Device["Policyholder's browser"]
         Site --> Checklist["Education: family insurance checklist"]
-        Site --> Sitemap["Public sitemap: five canonical URLs"]
+        Site --> Sitemap["Public sitemap: six canonical URLs"]
         Site --> Reader
         Site --> Guide["Sample bill: precomputed Python scenarios and reviewed answers"]
         Site --> Compare["Plan comparison: age, cover and room preference filters"]
+        Site --> Family["Family comparison: separate result for each person"]
+        Family --> Evidence["Standard waiting periods and prospectus page links"]
         Site --> Choose["Select ICICI wording and confirm policy schedule"]
         Status --> Gate{"Known source change?"}
         Choose --> Gate

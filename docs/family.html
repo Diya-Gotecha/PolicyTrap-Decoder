@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Compare health cover for each family member | PolicyTrap Decoder</title>
+<meta name="description" content="Compare age, cover and room preferences separately for each family member. Check standard waiting periods with page references. Health details stay on your device.">
+<link rel="canonical" href="https://diya-gotecha.github.io/PolicyTrap-Decoder/family.html"><link rel="stylesheet" href="./family.css"></head>
+<body><header><div class="shell"><strong>PolicyTrap Decoder</strong><nav aria-label="PolicyTrap tools"><a href="./index.html">Guide</a><a href="./my-policy.html">Read my policy</a><a href="./deduction.html">Deduction checker</a></nav></div></header>
+<main class="shell">
+<h1>Health cover for your family</h1>
+<p class="intro">Each person gets a separate result. To find out whether everyone can share one family policy, ask the insurer to confirm who can join together.</p>
+<section id="compare" aria-labelledby="compare-title">
+<h2 id="compare-title">Compare family members</h2>
+<p>Choose a cover amount and room preference for the comparison. We check three reviewed plan variants from two insurers against those preferences and each person’s age.</p>
+<p>Optional health details stay in this tab. Only enter a condition you have permission to use. You can skip this question for anyone or clear all health details below.</p>
+<noscript>Enable JavaScript to compare family members on this device.</noscript>
+<form id="compare-form" autocomplete="off">
+<div id="people" class="stack"></div>
+<button type="button" id="add-person" class="light">Add family member</button>
+<div class="grid">
+<label>Desired base cover<select id="cover"><option>5</option><option>7.5</option><option selected>10</option><option>15</option><option>20</option><option>25</option></select><small>In ₹ lakh</small></label>
+<label>Room preference<select id="room-preference"><option value="any">Either room category</option><option value="private">Single private room</option></select></label></div>
+<button>Compare features</button>
+<button type="button" id="clear-conditions" class="light">Clear health details</button>
+</form>
+<div id="comparison" aria-live="polite"></div>
+</section>
+</main><script src="./plan-catalog.js" defer></script><script src="./family.js" defer></script></body></html>
