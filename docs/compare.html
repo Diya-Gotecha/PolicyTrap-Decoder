@@ -11,7 +11,7 @@
 <label for="age">Age at last birthday<input id="age" type="number" min="18" step="1" required inputmode="numeric" placeholder="e.g. 65"></label>
 <label for="cover">Desired base cover<select id="cover"><option value="5">₹5 lakh</option><option value="7.5">₹7.5 lakh</option><option value="10" selected>₹10 lakh</option><option value="15">₹15 lakh</option><option value="20">₹20 lakh</option><option value="25">₹25 lakh</option></select></label>
 <label for="room">Room preference<select id="room"><option value="any">Either room category</option><option value="private">Single private room</option></select></label></div>
-<button>Compare plans</button><small>Your selections stay in this browser. The comparison uses standard benefits before optional changes.</small></form>
+<button disabled>Compare plans</button><small>Your selections stay in this browser. The comparison uses standard benefits before optional changes.</small></form>
 <h2 id="summary" aria-live="polite">Your shortlist</h2><p id="explain">Enter your age and preferences to see the comparison.</p><div id="results" class="cards"></div>
 <footer><h2>Before choosing a policy</h2><p><a href="./compare-health-insurance-checklist.html">Read the family health insurance comparison checklist</a></p><p>Ask each shortlisted insurer for a written quote at the same cover amount. Check your preferred hospital’s cashless network status, waiting periods, co-pay, deductibles and room entitlement on that quote. These can change which option suits you. The insurer confirms acceptance and final terms.</p></footer></main>
 <script src="./plan-catalog.js"></script>
@@ -42,4 +42,5 @@ form.onsubmit=e=>{
  explain.textContent="Age "+age+" · ₹"+cover+" lakh · "+(room==="private"?"Single private room":"Either room category")+". "+(count>1?"Matching variants are tied on these criteria. Compare their quotes and terms below.":count===0?"See which criteria each variant missed.":"Review the matching variant and the trade-offs below.");
  results.replaceChildren(...rows.map(card));
 };
+form.querySelector('button').disabled = false;
 </script></body></html>
